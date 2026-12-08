@@ -1,0 +1,16 @@
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+__pycache__
+*.py[cod]
+.pytest_cache
+.venv
+venv
+chroma_db
+evidence
+logs
+n8n_data
+VIVA_PREP.md
+.DS_Store

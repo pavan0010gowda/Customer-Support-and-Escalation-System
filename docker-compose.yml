@@ -1,0 +1,133 @@
+services:
+  a2a-specialist:
+    image: novatech-support:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: a2a-specialist
+    command: python -m a2a_specialist.entrypoint
+    ports:
+      - "8001:8001"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - A2A_HOST=0.0.0.0
+      - A2A_PORT=8001
+      - A2A_PUBLIC_URL=http://a2a-specialist:8001
+      - CHROMA_DIR=/app/chroma_db
+      - DOCS_DIR=/app/data/docs
+      - EMBEDDING_MODEL=all-MiniLM-L6-v2
+      - ANONYMIZED_TELEMETRY=false
+      - HF_HUB_OFFLINE=1
+    volumes:
+      - ./chroma_db:/app/chroma_db
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./evidence:/app/evidence
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8001/.well-known/agent.json"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    networks:
+      - support-net
+    restart: unless-stopped
+
+  langgraph-app:
+    image: novatech-support:latest
+    pull_policy: never
+    container_name: langgraph-app
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - A2A_SERVER_URL=http://a2a-specialist:8001
+      - CHROMA_DIR=/app/chroma_db
+      - LOGS_DIR=/app/logs
+      - EVIDENCE_DIR=/app/evidence
+      - CREWAI_TRACING_ENABLED=false
+      - OTEL_SDK_DISABLED=true
+      - ANONYMIZED_TELEMETRY=false
+      - HF_HUB_OFFLINE=1
+    volumes:
+      - ./chroma_db:/app/chroma_db
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./evidence:/app/evidence
+    depends_on:
+      a2a-specialist:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+    networks:
+      - support-net
+    restart: unless-stopped
+
+  n8n:
+    image: docker.io/n8nio/n8n:latest
+    container_name: n8n
+    ports:
+      - "5678:5678"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - WEBHOOK_URL=http://localhost:5678/
+      - N8N_WEBHOOK_URL=http://localhost:5678/
+      - N8N_HOST=localhost
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=http
+      - N8N_SECURE_COOKIE=false
+      - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
+    volumes:
+      - n8n_data:/home/node/.n8n
+      - ./n8n:/files/n8n:ro
+    depends_on:
+      langgraph-app:
+        condition: service_healthy
+    networks:
+      - support-net
+    restart: unless-stopped
+
+  streamlit-ui:
+    image: novatech-support:latest
+    pull_policy: never
+    container_name: streamlit-ui
+    command: streamlit run ui/streamlit_app.py --server.port=8501 --server.address=0.0.0.0 --server.headless=true
+    ports:
+      - "8501:8501"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      - LANGGRAPH_API_URL=http://langgraph-app:8000
+      - N8N_WEBHOOK_ENDPOINT=http://n8n:5678/webhook/support-ticket
+      - LOGS_DIR=/app/logs
+      - EVIDENCE_DIR=/app/evidence
+    volumes:
+      - ./chroma_db:/app/chroma_db
+      - ./data:/app/data
+      - ./logs:/app/logs
+      - ./evidence:/app/evidence
+    depends_on:
+      langgraph-app:
+        condition: service_healthy
+    networks:
+      - support-net
+    restart: unless-stopped
+
+networks:
+  support-net:
+    driver: bridge
+
+volumes:
+  n8n_data:

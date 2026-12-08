@@ -1,0 +1,26 @@
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
+
+# Vector Database (rebuilt automatically at startup)
+chroma_db/
+
+# Python caches & virtual environments
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+env/
+
+# Viva preparation notes (local only per submission checklist)
+VIVA_PREP.md
+
+# Local logs & OS files
+logs/*.log
+.DS_Store
+Thumbs.db

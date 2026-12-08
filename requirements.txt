@@ -1,0 +1,28 @@
+# A2A Protocol SDK & ASGI Server
+a2a-sdk[http-server]==1.4.1
+fastapi>=0.115.2
+uvicorn[standard]>=0.34.0
+starlette>=0.46.0
+sse-starlette>=2.2.0
+
+# Multi-Agent Orchestration & Groq LLM
+crewai[litellm]==1.15.50
+langgraph>=1.0.0
+langchain-core>=1.0.0
+langchain-groq>=1.0.0
+groq>=0.30.0
+
+# RAG Vector Store & Local Embeddings
+chromadb>=1.0.0
+sentence-transformers>=5.0.0
+
+# PDF Parsing, Generation & Utilities
+pypdf>=5.0.0
+reportlab>=4.2.0
+pydantic>=2.11.9,<2.13.0
+httpx>=0.28.1,<0.29.0
+python-dotenv>=1.2.1
+pillow>=11.0.0
+
+# Viva Demo UI
+streamlit>=1.45.0
